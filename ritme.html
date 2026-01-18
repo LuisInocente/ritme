@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Rhythm Battle – A vs L</title>
+<style>
+  body{
+    margin:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    background:#fff;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+  }
+
+  .topTitle{
+    position:fixed;
+    top:64px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:28px;
+    font-weight:950;
+    letter-spacing:.3px;
+    line-height:1;
+    color:#111;
+    user-select:none;
+    z-index:50;
+    pointer-events:none;
+  }
+
+  .wrap{ width:980px; max-width:96vw; display:grid; gap:12px; }
+
+  .top{
+    display:grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items:center;
+    gap:10px;
+  }
+
+  .player{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    cursor:pointer;
+    padding:10px 12px;
+    border-radius:14px;
+    border:2px solid rgba(0,0,0,.12);
+    user-select:none;
+    background:rgba(0,0,0,.04);
+    transition: background .15s ease, border-color .15s ease;
+  }
+  .player.right{ align-items:flex-end; }
+
+  .score{
+    font-size:26px;
+    font-weight:900;
+    line-height:1;
+  }
+
+  .player.activeA{ border-color:#e11d48; background:rgba(225,29,72,.08); }
+  .player.activeL{ border-color:#16a34a; background:rgba(22,163,74,.10); }
+
+  .nameRow{ display:flex; align-items:center; gap:8px; }
+  .nameWrap{ position:relative; display:inline-block; }
+
+  input{
+    font-size:14px;
+    padding:6px 10px;
+    padding-left:28px;
+    border-radius:8px;
+    border:1px solid rgba(0,0,0,.2);
+    width:190px;
+    background:#fff;
+  }
+  .ghostKey{
+    position:absolute;
+    left:9px;
+    top:50%;
+    transform:translateY(-50%);
+    font-weight:800;
+    font-size:12px;
+    color:rgba(0,0,0,.35);
+    pointer-events:none;
+    user-select:none;
+  }
+
+  .center{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .pillsRow{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+
+  .buttonsGrid{
+    display:grid;
+    grid-template-columns: auto;
+    gap:10px;
+    align-items:center;
+    justify-content:center;
+  }
+  .row1{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .row2{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+
+  button, .pill{
+    font-size:15px;
+    padding:10px 12px;
+    border:1px solid rgba(0,0,0,.18);
+    background:#fff;
+    border-radius:10px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  button:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .pill{
+    cursor:default;
+    border:1px solid rgba(0,0,0,.12);
+    background:rgba(0,0,0,.04);
+    border-radius:999px;
+    padding:7px 12px;
+    font-size:14px;
+  }
+
+  .winner{
+    font-weight:900;
+    border-width:2px !important;
+  }
+
+  .modeBtn{
+    padding:10px 12px;
+    border-radius:10px;
+    border:2px solid rgba(0,0,0,.14);
+    background:#fff;
+    font-weight:900;
+  }
+  .modeBtn.on{
+    border-color:#111;
+    background:rgba(0,0,0,.06);
+  }
+
+  svg{ width:980px; max-width:96vw; height:260px; }
+
+  .brand{
+    position:fixed;
+    right:14px;
+    bottom:12px;
+    font-size:12px;
+    font-weight:700;
+    color:rgba(0,0,0,.55);
+    user-select:none;
+  }
+
+  /* ===== DIGIBORD KNOPPEN (nog iets groter) ===== */
+  .digiNear{
+    position:fixed;
+    width:128px;
+    height:128px;
+    border-radius:999px;
+    border:3px solid rgba(0,0,0,.18);
+    box-shadow:0 16px 40px rgba(0,0,0,.14);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    font-weight:950;
+    font-size:50px;
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:none;
+    cursor:pointer;
+    z-index:999;
+    opacity:.92;
+    transition:transform .06s ease, filter .12s ease, opacity .12s ease;
+  }
+  .digiNear:active{ transform:scale(.97); filter:brightness(.98); }
+  .digiNear.left{ background:rgba(225,29,72,.12); }
+  .digiNear.right{ background:rgba(22,163,74,.14); }
+
+  @media (max-width: 900px){
+    .digiNear{ width:108px; height:108px; font-size:42px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="digiA" class="digiNear left" aria-label="Knop A">A</div>
+<div id="digiL" class="digiNear right" aria-label="Knop L">L</div>
+
+<div class="topTitle">Rhythm Battle</div>
+
+<div class="wrap">
+  <div class="top">
+    <div id="playerA" class="player" title="Klik om speler links (A) te kiezen">
+      <div class="score" id="scoreA">0</div>
+      <div class="nameRow">
+        <div class="nameWrap">
+          <span class="ghostKey">A</span>
+          <input id="nameA" placeholder="Naam speler" />
+        </div>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="pillsRow">
+        <div class="pill">Doel: <b id="targetTxt">10</b> · Nog: <b id="toWinA">10</b> / <b id="toWinL">10</b></div>
+        <div class="pill winner" id="winnerPill" style="display:none;"></div>
+      </div>
+
+      <div class="buttonsGrid">
+        <div class="row1">
+          <button id="startBtn">Start</button>
+          <button id="stopBtn" disabled>Stop</button>
+          <button id="nextBtn" disabled>Next</button>
+          <button id="resetBtn">Reset</button>
+        </div>
+
+        <div class="row2">
+          <button id="easyBtn" class="modeBtn on" title="Makkelijk (1 punt)">Makkelijk (1pt)</button>
+          <button id="hardBtn" class="modeBtn" title="Moeilijk (2 punten)">Moeilijk (2pt)</button>
+          <button id="superBtn" class="modeBtn" title="Super moeilijk (3 punten)">Super moeilijk (3pt)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="playerL" class="player right" title="Klik om speler rechts (L) te kiezen">
+      <div class="score" id="scoreL">0</div>
+      <div class="nameRow">
+        <div class="nameWrap">
+          <span class="ghostKey">L</span>
+          <input id="nameL" placeholder="Naam speler" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <svg id="svg" viewBox="0 0 980 260" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="brand">Muziek met meester Luis 2025</div>
+
+<script>
+(() => {
+  // ===== Lazy Audio =====
+  let ctx = null;
+  let master, metroBus, exBus, fxBus, hatBus;
+  let hatNoiseBuf = null;
+
+  // >>> HI-HAT VOLUME (louder) <<<
+  const HIHAT_BUS_GAIN = 0.34;
+  const HIHAT_AMP      = 0.18;
+  const HIHAT_ACCENT   = 0.24;
+
+  function ensureAudioGraph(){
+    if (ctx) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    ctx = new AudioContext();
+
+    master = ctx.createGain(); master.gain.value = 1.6;
+    metroBus = ctx.createGain();  metroBus.gain.value = 1.0;
+    exBus = ctx.createGain();     exBus.gain.value = 1.0;
+    fxBus = ctx.createGain();     fxBus.gain.value = 1.0;
+    hatBus = ctx.createGain();    hatBus.gain.value = HIHAT_BUS_GAIN;
+
+    metroBus.connect(master);
+    exBus.connect(master);
+    fxBus.connect(master);
+    hatBus.connect(master);
+    master.connect(ctx.destination);
+
+    hatNoiseBuf = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * 0.03)), ctx.sampleRate);
+    const data = hatNoiseBuf.getChannelData(0);
+    for (let i=0;i<data.length;i++) data[i] = (Math.random()*2-1);
+  }
+
+  async function ensureAudioRunning(){
+    ensureAudioGraph();
+    if (ctx.state !== "running") await ctx.resume();
+  }
+
+  // ===== UI =====
+  const playerAEl = document.getElementById("playerA");
+  const playerLEl = document.getElementById("playerL");
+  const nameAInput = document.getElementById("nameA");
+  const nameLInput = document.getElementById("nameL");
+
+  const scoreAEl = document.getElementById("scoreA");
+  const scoreLEl = document.getElementById("scoreL");
+
+  const startBtn = document.getElementById("startBtn");
+  const stopBtn  = document.getElementById("stopBtn");
+  const nextBtn  = document.getElementById("nextBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  const easyBtn  = document.getElementById("easyBtn");
+  const hardBtn  = document.getElementById("hardBtn");
+  const superBtn = document.getElementById("superBtn");
+
+  const targetTxt = document.getElementById("targetTxt");
+  const toWinAEl = document.getElementById("toWinA");
+  const toWinLEl = document.getElementById("toWinL");
+  const winnerPill = document.getElementById("winnerPill");
+
+  const svg = document.getElementById("svg");
+
+  const digiA = document.getElementById("digiA");
+  const digiL = document.getElementById("digiL");
+
+  function positionDigiButtons(){
+    const r = svg.getBoundingClientRect();
+    const btnW = digiA.getBoundingClientRect().width || 128;
+
+    const gap = 26;
+    const extra = 10;
+    const yMid = r.top + r.height * 0.52;
+
+    const top = Math.max(10, yMid - (btnW/2));
+
+    digiA.style.top = top + "px";
+    digiA.style.left = Math.max(10, r.left - btnW - gap - extra) + "px";
+
+    digiL.style.top = top + "px";
+    digiL.style.left = Math.min(window.innerWidth - btnW - 10, r.right + gap + extra) + "px";
+  }
+
+  window.addEventListener("resize", positionDigiButtons);
+  window.addEventListener("scroll", positionDigiButtons, {passive:true});
+
+  // ===== Timing =====
+  const bpm = 80;
+  const beat = 60 / bpm;
+
+  // ===== Game =====
+  let currentTurn = "A";
+  let scoreA = 0, scoreL = 0;
+  const target = 10;
+
+  let mode = "easy";
+  let roundsA = 0;
+  let roundsL = 0;
+
+  let ended = true;
+  let events = [];
+  let hits = [];
+  let awaitingHit = 0;
+  let endTimeout = 0;
+
+  let notePartsByEvent = new Map();
+  let exercisePerfect = true;
+  let exercisePlayer = null;
+  let exerciseMode = "easy"; // Track the mode when exercise started
+  let finishAt = 0;
+
+  let hatTimer = 0;
+  let nextHatTime = 0;
+  let hatStep = 0;
+
+  let metroTimer = 0;
+  let nextMetroTime = 0;
+  let metroBeatCount = 0;
+
+  const LOOKAHEAD_MS = 25;
+  const SCHEDULE_AHEAD = 0.15;
+
+  const other = (p) => (p === "A" ? "L" : "A");
+
+  function nameA(){ return (nameAInput.value || "").trim() || "Speler A"; }
+  function nameL(){ return (nameLInput.value || "").trim() || "Speler L"; }
+
+  // Points per difficulty level
+  function getPoints(m){
+    if (m === "easy") return 1;
+    if (m === "hard") return 2;
+    if (m === "super") return 3;
+    return 1;
+  }
+
+  function showWinner(text, who){
+    winnerPill.style.display = "inline-flex";
+    winnerPill.textContent = text;
+
+    let border = "rgba(0,0,0,.25)";
+    let bg = "rgba(0,0,0,.06)";
+    if (who === "A"){ border = "#e11d48"; bg = "rgba(225,29,72,.12)"; }
+    else if (who === "L"){ border = "#16a34a"; bg = "rgba(22,163,74,.14)"; }
+
+    winnerPill.style.borderColor = border;
+    winnerPill.style.background = bg;
+  }
+  function hideWinner(){
+    winnerPill.style.display = "none";
+    winnerPill.textContent = "";
+    winnerPill.style.borderColor = "rgba(0,0,0,.12)";
+    winnerPill.style.background = "rgba(0,0,0,.04)";
+  }
+
+  function setTurn(t){
+    currentTurn = t;
+    playerAEl.classList.toggle("activeA", t === "A");
+    playerLEl.classList.toggle("activeL", t === "L");
+  }
+
+  function updateTargetUI(){
+    targetTxt.textContent = String(target);
+    toWinAEl.textContent = String(Math.max(0, target - scoreA));
+    toWinLEl.textContent = String(Math.max(0, target - scoreL));
+  }
+  function updateModeUI(){
+    easyBtn.classList.toggle("on", mode === "easy");
+    hardBtn.classList.toggle("on", mode === "hard");
+    superBtn.classList.toggle("on", mode === "super");
+  }
+  function updateHUD(){
+    scoreAEl.textContent = String(scoreA);
+    scoreLEl.textContent = String(scoreL);
+    playerAEl.classList.toggle("activeA", currentTurn === "A");
+    playerLEl.classList.toggle("activeL", currentTurn === "L");
+    updateTargetUI();
+    updateModeUI();
+  }
+
+  function hitWindow(){ return 0.11; }
+
+  // ===== Sounds =====
+  function finishSound(t){
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(1050, t);
+    g.gain.setValueAtTime(0.75, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
+    o.connect(g).connect(fxBus);
+    o.start(t);
+    o.stop(t + 0.12);
+  }
+
+  function metroTick(time, isDownbeat){
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(isDownbeat ? 2200 : 1800, time);
+    g.gain.setValueAtTime(isDownbeat ? 0.16 : 0.13, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.02);
+    o.connect(g).connect(metroBus);
+    o.start(time);
+    o.stop(time + 0.03);
+  }
+
+  function startMetronomeAt(startTime){
+    stopMetronomeNow();
+    const now = ctx.currentTime;
+    metroBus.gain.cancelScheduledValues(now);
+    metroBus.gain.setValueAtTime(1.0, now);
+
+    nextMetroTime = startTime;
+    metroBeatCount = 0;
+
+    metroTimer = setInterval(() => {
+      const tNow = ctx.currentTime;
+      while (nextMetroTime < tNow + SCHEDULE_AHEAD){
+        metroTick(nextMetroTime, (metroBeatCount % 4) === 0);
+        nextMetroTime += beat;
+        metroBeatCount++;
+      }
+    }, LOOKAHEAD_MS);
+  }
+
+  function stopMetronomeNow(){
+    if (metroTimer) { clearInterval(metroTimer); metroTimer = 0; }
+    const now = ctx.currentTime;
+    metroBus.gain.cancelScheduledValues(now);
+    metroBus.gain.setValueAtTime(0.0001, now);
+  }
+
+  function exClick(freq, t, amp=0.55, dur=0.085){
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(amp, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(exBus);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  function clave(t){ exClick(700, t, 0.95, 0.09); }
+
+  function enableExerciseSound(){
+    const now = ctx.currentTime;
+    exBus.gain.cancelScheduledValues(now);
+    exBus.gain.setValueAtTime(1.0, now);
+  }
+
+  function hatTick(t, accent=false){
+    const dur = 0.03;
+
+    const src = ctx.createBufferSource();
+    src.buffer = hatNoiseBuf;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.setValueAtTime(7000, t);
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(10000, t);
+    bp.Q.setValueAtTime(0.8, t);
+
+    const g = ctx.createGain();
+    const a = accent ? HIHAT_ACCENT : HIHAT_AMP;
+    g.gain.setValueAtTime(a, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+    src.connect(hp);
+    hp.connect(bp);
+    bp.connect(g);
+    g.connect(hatBus);
+
+    src.start(t);
+    src.stop(t + dur);
+  }
+
+  function startHihatAt(startTime){
+    stopHihatNow();
+    const now = ctx.currentTime;
+    hatBus.gain.cancelScheduledValues(now);
+    hatBus.gain.setValueAtTime(HIHAT_BUS_GAIN, now);
+
+    nextHatTime = startTime;
+    hatStep = 0;
+    const eighth = beat / 2;
+
+    hatTimer = setInterval(() => {
+      const tNow = ctx.currentTime;
+      while (nextHatTime < tNow + SCHEDULE_AHEAD){
+        const accent = (hatStep % 2 === 0);
+        hatTick(nextHatTime, accent);
+        nextHatTime += eighth;
+        hatStep++;
+      }
+    }, LOOKAHEAD_MS);
+  }
+
+  function stopHihatNow(){
+    if (hatTimer) { clearInterval(hatTimer); hatTimer = 0; }
+    const now = ctx.currentTime;
+    hatBus.gain.cancelScheduledValues(now);
+    hatBus.gain.setValueAtTime(0.0001, now);
+  }
+
+  function stopAllAudioNow(){
+    if (!ctx) return;
+    if (metroTimer) { clearInterval(metroTimer); metroTimer = 0; }
+    if (hatTimer) { clearInterval(hatTimer); hatTimer = 0; }
+    const now = ctx.currentTime;
+    metroBus.gain.cancelScheduledValues(now);
+    exBus.gain.cancelScheduledValues(now);
+    hatBus.gain.cancelScheduledValues(now);
+    metroBus.gain.setValueAtTime(0.0001, now);
+    exBus.gain.setValueAtTime(0.0001, now);
+    hatBus.gain.setValueAtTime(0.0001, now);
+  }
+
+  function stopClickTracksAt(tMute){
+    if (!ctx) return;
+    if (metroTimer) { clearInterval(metroTimer); metroTimer = 0; }
+    if (hatTimer) { clearInterval(hatTimer); hatTimer = 0; }
+    const now = ctx.currentTime;
+
+    metroBus.gain.cancelScheduledValues(now);
+    exBus.gain.cancelScheduledValues(now);
+    hatBus.gain.cancelScheduledValues(now);
+
+    metroBus.gain.setValueAtTime(1.0, now);
+    exBus.gain.setValueAtTime(1.0, now);
+    hatBus.gain.setValueAtTime(HIHAT_BUS_GAIN, now);
+
+    metroBus.gain.setValueAtTime(0.0001, tMute);
+    exBus.gain.setValueAtTime(0.0001, tMute);
+    hatBus.gain.setValueAtTime(0.0001, tMute);
+  }
+
+  // ===== Random / patterns / SVG =====
+  function mulberry32(seed){
+    let a = seed >>> 0;
+    return function(){
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function weightedPick(rng, items){
+    let sum = 0;
+    for (const it of items) sum += it.w;
+    let r = rng() * sum;
+    for (const it of items){
+      r -= it.w;
+      if (r <= 0) return it.v;
+    }
+    return items[items.length-1].v;
+  }
+
+  function buildEvents(){
+    const rng = mulberry32(
+      (scoreA+1)*101 + (scoreL+1)*223 + (roundsA+1)*17 + (roundsL+1)*29
+      + (mode==="hard"?777:0) + (mode==="super"?999:0)
+    );
+
+    const ev = [];
+    let idc = 1;
+    const push = (pos, dur, kind) => ev.push({ id: "e" + (idc++), pos, dur, kind });
+
+    let hasNote = false;
+
+    for (let b=0;b<4;b++){
+      const pos = b*2;
+
+      if (mode === "easy"){
+        // MAKKELIJK: Only quarter notes and quarter rests (NO eighth notes!)
+        const beatType = weightedPick(rng, [
+          { w: 0.60, v: "QNOTE" },
+          { w: 0.40, v: "QREST" },
+        ]);
+        if (beatType === "QNOTE"){ push(pos,2,"note"); hasNote = true; }
+        else push(pos,2,"rest");
+      }
+      else if (mode === "hard"){
+        // MOEILIJK: Quarter notes, quarter rests, AND pairs of eighth notes
+        const beatType = weightedPick(rng, [
+          { w: 0.28, v: "QNOTE" },
+          { w: 0.30, v: "QREST" },
+          { w: 0.42, v: "PAIR_8THS" },
+        ]);
+        if (beatType === "QNOTE"){ push(pos,2,"note"); hasNote = true; }
+        else if (beatType === "QREST"){ push(pos,2,"rest"); }
+        else { push(pos,1,"note"); push(pos+1,1,"note"); hasNote = true; }
+      }
+      else {
+        // SUPER MOEILIJK: All patterns including eighth rest + eighth note
+        const beatType = weightedPick(rng, [
+          { w: 0.22, v: "QNOTE" },
+          { w: 0.25, v: "QREST" },
+          { w: 0.30, v: "PAIR_8THS" },
+          { w: 0.23, v: "REST_NOTE_8TH" },
+        ]);
+
+        if (beatType === "QNOTE"){ push(pos,2,"note"); hasNote = true; }
+        else if (beatType === "QREST"){ push(pos,2,"rest"); }
+        else if (beatType === "PAIR_8THS"){
+          push(pos,1,"note"); push(pos+1,1,"note"); hasNote = true;
+        } else {
+          push(pos,1,"rest");
+          push(pos+1,1,"note"); hasNote = true;
+        }
+      }
+    }
+
+    // Fallback: ensure at least one note - MODE DEPENDENT!
+    if (!hasNote){
+      ev.length = 0; idc = 1;
+      
+      if (mode === "easy"){
+        // MAKKELIJK fallback: only quarter notes/rests
+        push(0,2,"rest");
+        push(2,2,"note"); hasNote = true;
+        push(4,2,"note"); hasNote = true;
+        push(6,2,"rest");
+      }
+      else if (mode === "hard"){
+        // MOEILIJK fallback: can include eighth note pairs
+        push(0,2,"rest");
+        push(2,2,"note"); hasNote = true;
+        push(4,1,"note"); push(5,1,"note"); hasNote = true;
+        push(6,2,"rest");
+      }
+      else {
+        // SUPER MOEILIJK fallback: can include eighth rests
+        push(0,2,"rest");
+        push(2,2,"note"); hasNote = true;
+        push(4,1,"rest");
+        push(5,1,"note"); hasNote = true;
+        push(6,2,"rest");
+      }
+    }
+
+    ev.sort((a,b)=>a.pos-b.pos || b.dur-a.dur);
+    return ev;
+  }
+
+  function buildHits(playStart, ev){
+    const eighthDur = beat / 2;
+    const h = [];
+    for (const e of ev){
+      if (e.kind === "note"){
+        h.push({ eventId: e.id, time: playStart + e.pos * eighthDur });
+      }
+    }
+    h.sort((a,b) => a.time - b.time);
+    return h;
+  }
+
+  function clearSVG(){ while(svg.firstChild) svg.removeChild(svg.firstChild); }
+  function el(tag, attrs){
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function colorEvent(eventId, color){
+    const p = notePartsByEvent.get(eventId);
+    if (!p) return;
+    p.head.setAttribute("fill", color);
+    p.head.setAttribute("stroke", color);
+    p.stem.setAttribute("stroke", color);
+    if (p.flag) p.flag.setAttribute("fill", color);
+  }
+
+  function renderEvents(ev){
+    clearSVG();
+    notePartsByEvent = new Map();
+
+    const xL = 110, xR = 870;
+    const y = 135;
+    const stemTop = y - 46;
+    const stepX = (xR - xL) / 8;
+
+    svg.appendChild(el("line",{x1:xL,y1:y,x2:xR,y2:y,stroke:"#000","stroke-width":"2"}));
+    svg.appendChild(el("line",{x1:xL,y1:y-38,x2:xL,y2:y+38,stroke:"#000","stroke-width":"3"}));
+    svg.appendChild(el("line",{x1:xR,y1:y-38,x2:xR,y2:y+38,stroke:"#000","stroke-width":"3"}));
+
+    for(let b=0;b<=4;b++){
+      const xb = xL + (xR-xL)*(b/4);
+      svg.appendChild(el("line",{x1:xb,y1:y-18,x2:xb,y2:y+18,stroke:"rgba(0,0,0,.12)","stroke-width":"2"}));
+    }
+
+    const quarterRestChar = "𝄽";
+    const eighthRestChar  = "𝄾";
+
+    const drawRest = (x, dur) => {
+      const isEighth = dur === 1;
+      const t = el("text",{
+        x:String(x),
+        y:String(y+14),
+        "text-anchor":"middle",
+        "font-size": String(isEighth ? 30 : 34),
+        "font-family":"serif",
+        fill:"#000"
+      });
+      t.textContent = isEighth ? eighthRestChar : quarterRestChar;
+      svg.appendChild(t);
+    };
+
+    const drawNote = (eventId, x) => {
+      const head = el("ellipse",{
+        cx:String(x), cy:String(y),
+        rx:"9", ry:"6",
+        fill:"#000", stroke:"#000","stroke-width":"2",
+        transform:`rotate(-20 ${x} ${y})`
+      });
+      const stem = el("line",{
+        x1:String(x+8), y1:String(y),
+        x2:String(x+8), y2:String(stemTop),
+        stroke:"#000","stroke-width":"2"
+      });
+      svg.appendChild(head);
+      svg.appendChild(stem);
+      notePartsByEvent.set(eventId, {head, stem, flag:null});
+    };
+
+    const drawBeamBetween = (x1, x2) => {
+      const beamX = Math.min(x1,x2) + 8;
+      const beamW = Math.abs(x2 - x1);
+      svg.appendChild(el("rect",{
+        x:String(beamX),
+        y:String(stemTop),
+        width:String(beamW),
+        height:"5",
+        fill:"#000"
+      }));
+    };
+
+    const drawFlag = (eventId, noteCenterX) => {
+      const sx = noteCenterX + 8;
+      const sy = stemTop;
+      const d = [
+        `M ${sx} ${sy+2}`,
+        `C ${sx+10} ${sy+2}, ${sx+12} ${sy+12}, ${sx+3} ${sy+14}`,
+        `C ${sx+9} ${sy+12}, ${sx+7} ${sy+6}, ${sx} ${sy+6}`,
+        `Z`
+      ].join(" ");
+      const p = el("path",{ d, fill:"#000" });
+      svg.appendChild(p);
+      const parts = notePartsByEvent.get(eventId);
+      if (parts) parts.flag = p;
+    };
+
+    const posToX = (pos, dur) => xL + stepX*(pos + dur/2);
+
+    const eighthNoteAtPos = new Map();
+    for (const e of ev){
+      const x = posToX(e.pos, e.dur);
+      if (e.kind === "rest"){
+        drawRest(x, e.dur);
+      } else {
+        drawNote(e.id, x);
+        if (e.dur === 1) eighthNoteAtPos.set(e.pos, { x, eventId: e.id });
+      }
+    }
+
+    const beamed = new Set();
+    for (let p=0; p<8; p+=2){
+      const a = eighthNoteAtPos.get(p);
+      const b = eighthNoteAtPos.get(p+1);
+      if (a && b){
+        drawBeamBetween(a.x, b.x);
+        beamed.add(a.eventId);
+        beamed.add(b.eventId);
+      }
+    }
+
+    for (const info of eighthNoteAtPos.values()){
+      if (!beamed.has(info.eventId)){
+        drawFlag(info.eventId, info.x);
+      }
+    }
+
+    positionDigiButtons();
+  }
+
+  function maybeDeclareWinner(){
+    if (roundsA !== roundsL) return;
+    const aReached = scoreA >= target;
+    const lReached = scoreL >= target;
+    if (!aReached && !lReached) return;
+
+    if (scoreA > scoreL) showWinner("Winnaar: " + nameA(), "A");
+    else if (scoreL > scoreA) showWinner("Winnaar: " + nameL(), "L");
+    else showWinner("Gelijkspel!", "TIE");
+
+    startBtn.disabled = true;
+    stopBtn.disabled = true;
+    nextBtn.disabled = true;
+  }
+
+  function endExercise(){
+    if (ended) return;
+    ended = true;
+
+    finishSound(finishAt);
+    stopClickTracksAt(finishAt + 0.14);
+
+    if (exercisePlayer === "A") roundsA++;
+    else if (exercisePlayer === "L") roundsL++;
+
+    // Award points based on difficulty level when exercise was started
+    if (exercisePerfect && exercisePlayer){
+      const pts = getPoints(exerciseMode);
+      if (exercisePlayer === "A") scoreA += pts;
+      else scoreL += pts;
+    }
+
+    currentTurn = (currentTurn === "A") ? "L" : "A";
+    playerAEl.classList.toggle("activeA", currentTurn === "A");
+    playerLEl.classList.toggle("activeL", currentTurn === "L");
+    updateHUD();
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    nextBtn.disabled = false;
+
+    maybeDeclareWinner();
+  }
+
+  function fail(){
+    exercisePerfect = false;
+    if (awaitingHit < hits.length) colorEvent(hits[awaitingHit].eventId, "#b00020");
+    endExercise();
+  }
+
+  function scheduleEndAtBarEnd(){
+    clearTimeout(endTimeout);
+    const ms = Math.max(0, (finishAt - ctx.currentTime) * 1000);
+    endTimeout = setTimeout(() => {
+      if (ended) return;
+      if (awaitingHit < hits.length) fail();
+      else endExercise();
+    }, ms);
+  }
+
+  function startExercise(){
+    hideWinner();
+    ended = false;
+    exercisePerfect = true;
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    nextBtn.disabled = true;
+
+    clearTimeout(endTimeout);
+    enableExerciseSound();
+
+    exercisePlayer = currentTurn;
+    exerciseMode = mode; // Remember the mode for point calculation
+
+    const now = ctx.currentTime;
+    const countInStart = now + 0.20;
+    const playStart = countInStart + (4 * beat);
+    finishAt = playStart + (4 * beat);
+
+    startMetronomeAt(countInStart);
+    startHihatAt(countInStart);
+
+    events = buildEvents();
+    hits = buildHits(playStart, events);
+    awaitingHit = 0;
+
+    renderEvents(events);
+    for (const h of hits) clave(h.time);
+
+    scheduleEndAtBarEnd();
+  }
+
+  function nextExercise(){ startExercise(); }
+
+  function stopButton(){
+    clearTimeout(endTimeout);
+    ended = true;
+    stopAllAudioNow();
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    nextBtn.disabled = false;
+  }
+
+  function resetAll(){
+    clearTimeout(endTimeout);
+    ended = true;
+    stopAllAudioNow();
+
+    scoreA = 0; scoreL = 0;
+    roundsA = 0; roundsL = 0;
+
+    currentTurn = "A";
+    playerAEl.classList.toggle("activeA", true);
+    playerLEl.classList.toggle("activeL", false);
+
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    nextBtn.disabled = true;
+
+    hideWinner();
+
+    events = [
+      {id:"e1",pos:0,dur:2,kind:"note"},
+      {id:"e2",pos:2,dur:2,kind:"note"},
+      {id:"e3",pos:4,dur:2,kind:"note"},
+      {id:"e4",pos:6,dur:2,kind:"note"},
+    ];
+    renderEvents(events);
+    updateHUD();
+  }
+
+  // ===== Input =====
+  function handleInputLetter(letter){
+    const k = (letter || "").toUpperCase();
+    if (k !== "A" && k !== "L") return;
+
+    if (ended){
+      currentTurn = k;
+      updateHUD();
+      nextBtn.disabled = false;
+      return;
+    }
+
+    if (k !== exercisePlayer){
+      fail();
+      return;
+    }
+
+    if (hits.length === 0) return;
+
+    const now = ctx.currentTime;
+    if (now < hits[0].time - hitWindow()) return;
+    if (awaitingHit >= hits.length) return;
+
+    const targetHit = hits[awaitingHit];
+    const delta = now - targetHit.time;
+
+    if (Math.abs(delta) <= hitWindow()){
+      colorEvent(targetHit.eventId, "#0a7a2f");
+      awaitingHit++;
+    } else {
+      fail();
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (ended) return;
+    const k = (e.key || "").toUpperCase();
+    if (k !== "A" && k !== "L") return;
+    handleInputLetter(k);
+  });
+
+  function bindNear(btnEl, letter){
+    const fire = async (ev) => {
+      ev.preventDefault();
+      await ensureAudioRunning();
+      handleInputLetter(letter);
+    };
+    btnEl.addEventListener("pointerdown", fire, {passive:false});
+    btnEl.addEventListener("touchstart", fire, {passive:false});
+    btnEl.addEventListener("mousedown", fire);
+  }
+  bindNear(digiA, "A");
+  bindNear(digiL, "L");
+
+  // Player click (turn select)
+  playerAEl.addEventListener("click", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    currentTurn = "A";
+    updateHUD();
+    nextBtn.disabled = false;
+  });
+  playerLEl.addEventListener("click", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    currentTurn = "L";
+    updateHUD();
+    nextBtn.disabled = false;
+  });
+
+  nameAInput.addEventListener("input", updateHUD);
+  nameLInput.addEventListener("input", updateHUD);
+
+  function setMode(m){
+    mode = m;
+    updateHUD();
+    events = buildEvents();
+    renderEvents(events);
+  }
+  easyBtn.addEventListener("click", () => setMode("easy"));
+  hardBtn.addEventListener("click", () => setMode("hard"));
+  superBtn.addEventListener("click", () => setMode("super"));
+
+  startBtn.addEventListener("click", async () => { await ensureAudioRunning(); startExercise(); });
+  nextBtn.addEventListener("click", async () => { await ensureAudioRunning(); nextExercise(); });
+  stopBtn.addEventListener("click", async () => { await ensureAudioRunning(); stopButton(); });
+  resetBtn.addEventListener("click", async () => { await ensureAudioRunning(); resetAll(); });
+
+  // init
+  mode = "easy";
+  resetAll();
+  requestAnimationFrame(positionDigiButtons);
+})();
+</script>
+
+</body>
+</html>
