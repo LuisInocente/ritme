@@ -4,6 +4,9 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rhythm Battle – A vs L</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Music&display=swap" rel="stylesheet">
 <style>
   body{
     margin:0;
@@ -743,20 +746,19 @@
       svg.appendChild(el("line",{x1:xb,y1:y-18,x2:xb,y2:y+18,stroke:"rgba(0,0,0,.12)","stroke-width":"2"}));
     }
 
-    const quarterRestChar = "𝄽";
-    const eighthRestChar  = "𝄾";
-
+    // Use Noto Music web font for reliable rest symbols on all devices
     const drawRest = (x, dur) => {
       const isEighth = dur === 1;
       const t = el("text",{
         x:String(x),
-        y:String(y+14),
+        y:String(y + (isEighth ? 10 : 14)),
         "text-anchor":"middle",
-        "font-size": String(isEighth ? 30 : 34),
-        "font-family":"serif",
+        "font-size": String(isEighth ? 32 : 38),
+        "font-family":"'Noto Music', serif",
         fill:"#000"
       });
-      t.textContent = isEighth ? eighthRestChar : quarterRestChar;
+      // Quarter rest: U+1D13D, Eighth rest: U+1D13E
+      t.textContent = isEighth ? "\uD834\uDD3E" : "\uD834\uDD3D";
       svg.appendChild(t);
     };
 
